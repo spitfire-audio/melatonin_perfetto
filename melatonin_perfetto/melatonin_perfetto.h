@@ -32,6 +32,10 @@ END_JUCE_MODULE_DECLARATION
         #define PERFETTO_ENABLE_TRACE_COMPONENT 1
     #endif
 
+    #ifndef PERFETTO_ENABLE_TRACE_STREAM
+        #define PERFETTO_ENABLE_TRACE_STREAM 1
+    #endif
+
     // When on, TRACE_DSP_PUBLIC ships its chosen public label instead of the real function name,
     // so shipped binaries don't leak DSP architecture. Readable builds keep the real name.
     #ifndef PERFETTO_OBFUSCATE_DSP
@@ -48,7 +52,9 @@ PERFETTO_DEFINE_CATEGORIES (
     perfetto::Category ("component")
         .SetDescription ("Component"),
     perfetto::Category ("dsp")
-        .SetDescription ("dsp"));
+        .SetDescription ("dsp"),
+    perfetto::Category ("stream")
+        .SetDescription ("Streaming"));
 
 class MelatoninPerfetto
 {
@@ -309,4 +315,12 @@ namespace melatonin
     #define TRACE_COMPONENT(...)
     #define TRACE_COMPONENT_BEGIN(name)
     #define TRACE_COMPONENT_END()
+#endif
+
+#if PERFETTO_ENABLE_TRACE_STREAM
+    #define TRACE_STREAM(...)                                                                                                         \
+        static constexpr auto pf = melatonin::compileTimePrettierFunction (WRAP_COMPILE_TIME_STRING (PERFETTO_DEBUG_FUNCTION_IDENTIFIER())); \
+        TRACE_EVENT ("stream", perfetto::StaticString (pf.data()) __VA_OPT__(,) __VA_ARGS__)
+#else
+    #define TRACE_STREAM(...)
 #endif
